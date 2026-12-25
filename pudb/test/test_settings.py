@@ -101,7 +101,7 @@ def test_edit_config_cancel_restores_cmdline_win(
             base_widget = widget.base_widget
             if (toggle
                     and isinstance(base_widget, CheckBox)
-                    and base_widget.get_label().startswith("Hide command line")):
+                    and "Hide command line" in str(base_widget.get_label())):
                 base_widget.toggle_state()
         return False
 
