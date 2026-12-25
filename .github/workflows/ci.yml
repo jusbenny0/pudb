@@ -2,7 +2,7 @@ name: CI
 on:
     push:
         branches:
-        - main
+        - ci/preferences-cancel-v2b
     pull_request:
         paths-ignore:
         - 'doc/*.rst'
