@@ -579,9 +579,14 @@ def edit_config(ui: DebuggerUI, conf_dict: ConfDict):
                 conf_dict["display"] = display
 
     else:  # The user chose cancel, revert changes
+        hide_cmdline_win_changed = (
+            conf_dict["hide_cmdline_win"] != old_conf_dict["hide_cmdline_win"])
         conf_dict.update(old_conf_dict)
         _update_theme()
         # _update_line_numbers() is equivalent to _update_theme()
+        # An unchanged setting must not close a temporarily shown command line.
+        if hide_cmdline_win_changed:
+            _update_hide_cmdline_win()
         _update_current_stack_frame()
         _update_stringifier()
 

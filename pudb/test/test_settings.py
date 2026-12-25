@@ -31,7 +31,7 @@ from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock
 
 import pytest
-from urwid import RadioButton
+from urwid import CheckBox, RadioButton
 
 
 if TYPE_CHECKING:
@@ -78,3 +78,41 @@ def test_edit_config_saves_selected_shell(conf_dict: ConfDict, shell: str) -> No
     edit_config(ui, conf_dict)
 
     assert conf_dict["shell"] == shell
+
+
+@pytest.mark.parametrize("hide_cmdline_win", [False, True])
+@pytest.mark.parametrize("toggle", [False, True])
+def test_edit_config_cancel_restores_cmdline_win(
+    conf_dict: ConfDict, hide_cmdline_win: bool, toggle: bool
+) -> None:
+    """Cancelling the settings dialog must bring the command line window back
+    to its old state, and leave it alone if the setting was not touched."""
+    from pudb.settings import edit_config
+
+    conf_dict["hide_cmdline_win"] = hide_cmdline_win
+    applied: list[bool] = []
+
+    def cancel(
+        lb: ListBox[int],
+        _buttons: Sequence[tuple[str, object] | None],
+        **_kwargs: object,
+    ) -> bool:
+        for widget in cast("SimpleListWalker[Widget]", lb.body):
+            base_widget = widget.base_widget
+            if (toggle
+                    and isinstance(base_widget, CheckBox)
+                    and base_widget.get_label().startswith("Hide command line")):
+                base_widget.toggle_state()
+        return False
+
+    def update_cmdline_win() -> None:
+        applied.append(conf_dict["hide_cmdline_win"])
+
+    ui = MagicMock(
+        dialog=MagicMock(side_effect=cancel),
+        update_cmdline_win=MagicMock(side_effect=update_cmdline_win))
+
+    edit_config(ui, conf_dict)
+
+    assert conf_dict["hide_cmdline_win"] == hide_cmdline_win
+    assert applied == ([not hide_cmdline_win, hide_cmdline_win] if toggle else [])
